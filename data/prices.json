@@ -1,0 +1,19 @@
+{
+  "source": "yfinance",
+  "downloaded_at": "2026-11-30 08:55 UTC",
+  "start": "2024-12-02",
+  "end": "2026-11-27",
+  "tickers": [
+    "GARAN.IS",
+    "AKBNK.IS",
+    "THYAO.IS",
+    "EREGL.IS",
+    "BIMAS.IS",
+    "ASELS.IS",
+    "KCHOL.IS",
+    "SAHOL.IS",
+    "SISE.IS",
+    "TUPRS.IS"
+  ],
+  "price_type": "adjusted close (auto_adjust=True)"
+}
