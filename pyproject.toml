@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bist-risk"
+version = "0.2.0"
+description = "Volatility, Sharpe ratio, max drawdown and risk tiers for Borsa Istanbul (BIST) stocks."
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "pars1905" }]
+dependencies = [
+    "yfinance>=0.2.40",
+    "pandas>=2.0",
+    "numpy>=1.24",
+    "matplotlib>=3.7",
+    "seaborn>=0.13",
+]
+
+[project.urls]
+Homepage = "https://github.com/pars1905/pars1905-financial-volatility-analysis"
+
+[project.scripts]
+bist-risk = "bist_risk.cli:main"
+
+[tool.setuptools]
+packages = ["bist_risk"]
