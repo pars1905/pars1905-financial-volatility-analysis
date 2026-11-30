@@ -84,18 +84,31 @@ def load_yfinance(tickers: list[str], start: str, end: str) -> PriceData:
         import yfinance as yf
     except ImportError as exc:  # pragma: no cover
         raise DataError("yfinance is not installed (pip install yfinance).") from exc
+    def fetch(batch: list[str]) -> pd.DataFrame:
+        # threads=False avoids yfinance's "database is locked" cache errors.
+        raw = yf.download(batch, start=start, end=end, progress=False,
+                          auto_adjust=True, threads=False)
+        if raw is None or raw.empty:
+            return pd.DataFrame()
+        if isinstance(raw.columns, pd.MultiIndex):
+            close = raw["Close"]
+        else:
+            close = raw[["Close"]].rename(columns={"Close": batch[0]})
+        close.index = pd.to_datetime(close.index).tz_localize(None)
+        return close.dropna(axis=1, how="all")
+
     try:
-        raw = yf.download(tickers, start=start, end=end, progress=False,
-                          auto_adjust=True, threads=True)
+        prices = fetch(tickers)
+        for _ in range(2):  # retry tickers that came back empty, one at a time
+            missing = [t for t in tickers if t not in prices.columns]
+            for t in missing:
+                one = fetch([t])
+                if not one.empty:
+                    prices = one if prices.empty else prices.join(one, how="outer")
     except Exception as exc:  # pragma: no cover - network dependent
         raise DataError(f"Yahoo Finance download failed: {exc}") from exc
-    if raw is None or raw.empty:
+    if prices.empty:
         raise DataError("Yahoo Finance returned no data (network blocked or tickers invalid).")
-    if isinstance(raw.columns, pd.MultiIndex):
-        prices = raw["Close"]
-    else:  # single ticker
-        prices = raw[["Close"]].rename(columns={"Close": tickers[0]})
-    prices.index = pd.to_datetime(prices.index).tz_localize(None)
     now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     return PriceData(_clean(prices, tickers), "yfinance", downloaded_at=now)
 
