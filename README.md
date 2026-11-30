@@ -1,164 +1,91 @@
-# 📊 BIST Financial Volatility & Risk Analysis
+# 📊 BIST Volatility & Risk Analysis (`bist-risk`)
 
-> Comprehensive volatility, Sharpe ratio, maximum drawdown and risk-adjusted return analysis of 10 Borsa Istanbul (BIST) blue-chip stocks, with 5-tier risk scoring model.
+> Annualized volatility, Sharpe ratio, maximum drawdown and a 5-tier relative risk score for Borsa Istanbul (BIST) stocks, computed from real Yahoo Finance prices and refreshed automatically every month.
 
-![Python](https://img.shields.io/badge/Python-3.10-blue?logo=python) ![pandas](https://img.shields.io/badge/pandas-2.0-150458?logo=pandas) ![yfinance](https://img.shields.io/badge/data-yfinance-orange) ![BIST](https://img.shields.io/badge/market-BIST-003087) ![Status](https://img.shields.io/badge/status-completed-brightgreen)
-
----
-
-## 📌 Project Overview
-
-This project performs a full quantitative risk analysis on 10 Borsa Istanbul (BIST) blue-chip stocks, calculating key risk metrics including annualized volatility, Sharpe ratio, maximum drawdown, and risk-adjusted returns. The analysis culminates in a structured **5-tier risk scoring model** for systematic fund classification — directly applied from professional experience processing 1,000+ TEFAS fund records.
-
-**Key Questions:**
-- Which BIST blue-chips offer the best risk-adjusted returns?
-- How does each stock rank on the volatility-return tradeoff?
-- Can we build a systematic 5-tier risk classification model for BIST stocks?
-- What is the maximum drawdown exposure for each ticker?
+![Python](https://img.shields.io/badge/Python-3.10+-blue?logo=python) ![pandas](https://img.shields.io/badge/pandas-2.0-150458?logo=pandas) ![yfinance](https://img.shields.io/badge/data-yfinance-orange) ![BIST](https://img.shields.io/badge/market-BIST-003087)
+[![Tests](https://github.com/pars1905/pars1905-financial-volatility-analysis/actions/workflows/tests.yml/badge.svg)](https://github.com/pars1905/pars1905-financial-volatility-analysis/actions/workflows/tests.yml)
+[![Refresh market data](https://github.com/pars1905/pars1905-financial-volatility-analysis/actions/workflows/refresh-data.yml/badge.svg)](https://github.com/pars1905/pars1905-financial-volatility-analysis/actions/workflows/refresh-data.yml)
 
 ---
 
-## 🔍 Key Findings
+## 📌 Overview
 
-| Metric | Best Performer | Worst Performer |
-|---|---|---|
-| 📈 Highest Sharpe | BIMAS.IS (1.41) | TUPRS.IS (-0.60) |
-| 📉 Lowest Volatility | BIMAS.IS (~36%) | THYAO/ASELS (~50%) |
-| 💪 Best Risk-Return | BIMAS.IS | TUPRS.IS |
-| ⚠️ Highest Drawdown | THYAO.IS | BIMAS.IS |
+The tool answers four questions for any basket of BIST stocks:
 
-> **Key Insight:** In a high-inflation, high-volatility Turkish market environment (rf = 26%), only defensive consumer stocks like BIMAS manage to generate positive Sharpe ratios. Energy and industrial names struggle to compensate for their elevated risk.
+- Which stocks offer the best risk-adjusted returns (Sharpe ratio)?
+- How does each stock rank on the volatility-return trade-off?
+- How deep was each stock's worst peak-to-trough fall (maximum drawdown)?
+- Which relative risk tier (1–5) does each stock fall into?
 
----
+By default it analyses 10 BIST blue chips over the last two years. The results below are **generated from the data, not written by hand**: a GitHub Action downloads fresh prices on the 2nd of each month, saves a snapshot to [`data/prices.csv`](data/prices.csv), redraws the charts and rewrites this section.
 
-## 📊 Universe — 10 BIST Blue Chips
+## 📈 Latest results
 
-| Ticker | Company | Sector |
-|---|---|---|
-| GARAN.IS | Garanti BBVA | Banking |
-| AKBNK.IS | Akbank | Banking |
-| THYAO.IS | Turkish Airlines | Aviation |
-| EREGL.IS | Ereğli Demir Çelik | Steel |
-| BIMAS.IS | BİM Mağazalar | Retail |
-| ASELS.IS | Aselsan | Defense |
-| KCHOL.IS | Koç Holding | Conglomerate |
-| SAHOL.IS | Sabancı Holding | Conglomerate |
-| SISE.IS | Şişe Cam | Glass/Materials |
-| TUPRS.IS | Tüpraş | Energy/Refining |
+<!-- RESULTS:START -->
+
+_Waiting for the first automated data refresh._
+
+<!-- RESULTS:END -->
 
 ---
+
+## 🚀 Usage
+
+```bash
+git clone https://github.com/pars1905/pars1905-financial-volatility-analysis.git
+cd pars1905-financial-volatility-analysis
+pip install -e .
+
+bist-risk                                   # 10 default blue chips, last 2 years
+bist-risk --tickers GARAN,BIMAS,THYAO       # any tickers; .IS is added automatically
+bist-risk --rf 0.40 --years 3               # custom risk-free rate and window
+bist-risk --start 2024-01-01 --end 2025-12-31
+bist-risk --prices-csv data/prices.csv      # offline, from the saved snapshot
+```
+
+Outputs go to `results/` (`summary.csv` plus five charts). `python -m bist_risk` and `python financial_volatility_analysis.py` work the same way.
+
+If Yahoo Finance cannot be reached, the tool **stops with an error instead of silently inventing data**. For a demo without network access, `--synthetic` produces clearly labelled fake prices; charts and output are marked "SYNTHETIC DATA".
 
 ## 🧮 Methodology
 
 | Metric | Formula |
 |---|---|
-| Daily Return | `r_t = P_t / P_{t-1} − 1` |
-| Annualized Return | `mean(r) × 252` |
-| Annualized Volatility | `std(r) × √252` |
-| Sharpe Ratio | `(annual_return − rf) / annual_vol` · rf = 26% (TR 2Y) |
-| Maximum Drawdown | `min(cumulative / peak − 1)` |
-| Risk Tier (1–5) | `pd.qcut(annual_vol, q=5)` — 1 = lowest risk, 5 = highest |
+| Daily return | `r_t = P_t / P_{t−1} − 1` on adjusted close prices |
+| Annualized return | `mean(r) × 252` |
+| CAGR | `(P_end / P_start)^(1 / years) − 1` |
+| Annualized volatility | `std(r) × √252` |
+| Sharpe ratio | `(annualized return − rf) / annualized volatility` |
+| Maximum drawdown | `min(cumulative / running peak − 1)` |
+| Risk tier (1–5) | Volatility rank split into five equal groups; 1 = lowest, 5 = highest. Tiers are **relative** to the basket analysed. |
 
----
+**Risk-free rate:** the default is **36%**, the TCMB one-week repo policy rate as of November 2026 (cut from 37% in October 2026). Pass `--rf` to use another rate, e.g. a government bond yield. Note that Sharpe ratios in a high-rate, high-inflation market are very sensitive to this choice.
 
-## 📊 Visualizations
+## ⚠️ Limitations
 
-### Volatility Comparison
-![Volatility](volatility_comparison.png)
+- Prices come from Yahoo Finance and may contain gaps or errors; dividends and splits are reflected through adjusted prices.
+- Returns are in nominal Turkish lira; with high inflation, nominal returns overstate real gains.
+- Past volatility does not predict future volatility.
 
-### Sharpe Ratio Ranking
-![Sharpe](sharpe_ratio.png)
+## 💡 Domain background
 
-### Risk-Return Scatter
-![Risk Return](risk_return.png)
+This project builds on professional experience constructing quantitative scoring methodologies and processing 1,000+ TEFAS fund records. The 5-tier classification mirrors the idea behind fund risk-rating frameworks, applied here as a relative ranking of stocks.
 
-### Maximum Drawdown
-![Drawdown](drawdown.png)
-
-### Full Dashboard
-![Dashboard](dashboard.png)
-
----
-
-## 🏆 Risk Tier Classification
-
-| Tier | Risk Level | Volatility Range | Tickers |
-|---|---|---|---|
-| 1 | 🟢 Very Low | < 35% | BIMAS.IS |
-| 2 | 🟡 Low | 35–40% | GARAN.IS, AKBNK.IS |
-| 3 | 🟠 Medium | 40–45% | KCHOL.IS, SAHOL.IS |
-| 4 | 🔴 High | 45–50% | EREGL.IS, SISE.IS |
-| 5 | ⛔ Very High | > 50% | THYAO.IS, ASELS.IS, TUPRS.IS |
-
----
-
-## 💡 Domain Background
-
-This project builds directly on professional experience constructing **quantitative scoring methodologies** and processing **1,000+ TEFAS fund records** during independent financial data analysis work. The 5-tier risk classification model mirrors real-world fund risk-rating frameworks used by Turkish institutional investors.
-
----
-
-## 🧾 Key Assumptions
-
-| Assumption | Value |
-|---|---|
-| Data Source | Yahoo Finance (yfinance) — 2-year daily prices |
-| Risk-Free Rate | 26% (Turkey 2Y government bond reference) |
-| Annualization Factor | 252 trading days |
-| Risk Tiering Method | Quintile bucketing on annualized volatility |
-
-> **Note:** If yfinance cannot reach Yahoo Finance (offline/sandboxed environment), the script falls back to a deterministic synthetic price series (seed=19051905) to ensure reproducibility. Re-run locally with network access for live BIST data.
-
----
-
-## 🛠️ Tools & Libraries
-
-- **Python 3.10** · **pandas** · **numpy**
-- **yfinance** — market data extraction
-- **matplotlib** · **seaborn** — visualization
-- **scipy** — statistical calculations
-
----
-
-## 🚀 How to Run
-
-```bash
-git clone https://github.com/pars1905/pars1905-financial-volatility-analysis.git
-cd pars1905-financial-volatility-analysis
-pip install -r requirements.txt
-python financial_volatility_analysis.py
-```
-
----
-
-## 📁 Repository Structure
+## 📁 Repository structure
 
 ```
-financial-volatility-analysis/
-├── financial_volatility_analysis.py  ← Main analysis script
-├── requirements.txt
-├── summary.csv                       ← Results table (10 tickers × 8 metrics)
-├── volatility_comparison.png         ← Annualized volatility bar chart
-├── sharpe_ratio.png                  ← Sharpe ratio ranking
-├── risk_return.png                   ← Risk-return scatter plot
-├── drawdown.png                      ← Maximum drawdown analysis
-├── dashboard.png                     ← 2×2 composite dashboard
-└── README.md
+bist_risk/             Package: data loading, metrics, charts, report, CLI
+tests/                 Unit tests (offline, no network needed)
+data/prices.csv        Latest real price snapshot (+ prices.json metadata)
+results/               summary.csv and charts from the latest run
+.github/workflows/     tests.yml, refresh-data.yml (monthly real-data refresh)
 ```
-
----
 
 ## ⚠️ Disclaimer
 
-This analysis is for **educational and portfolio purposes only**. Past volatility does not predict future volatility. Not investment advice.
-
----
+For educational purposes only. Not investment advice.
 
 ## 👤 Author
 
-**Osman Manay** — Applied Economist & Financial Analyst  
+**Osman Manay** — Applied Economist & Financial Analyst
 [LinkedIn](https://linkedin.com/in/osman-m-48b3171ba) · [GitHub](https://github.com/pars1905)
-
----
-
-*Financial modeling portfolio · Volatility Analysis · Sharpe Ratio · BIST · Risk Scoring · TEFAS*

@@ -1,0 +1,39 @@
+name: Refresh market data
+# Downloads real BIST prices from Yahoo Finance, recomputes the metrics and charts,
+# and commits the data snapshot and regenerated README results section.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'bist_risk/**'
+      - '.github/workflows/refresh-data.yml'
+  schedule:
+    - cron: '17 6 2 * *'   # 2nd of every month, 06:17 UTC
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: refresh-data
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e .
+      - name: Download prices and regenerate results
+        run: bist-risk --save-prices data/prices.csv --out results --update-readme README.md
+      - name: Commit if anything changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
+          git add data results README.md
+          if git diff --cached --quiet; then
+            echo "No changes."
+          else
+            git commit -m "Refresh BIST market data ($(date -u +%Y-%m-%d))"
+            git push
+          fi
