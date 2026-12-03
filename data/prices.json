@@ -1,8 +1,8 @@
 {
   "source": "yfinance",
-  "downloaded_at": "2026-11-30 08:55 UTC",
-  "start": "2024-12-02",
-  "end": "2026-11-27",
+  "downloaded_at": "2026-12-03 07:25 UTC",
+  "start": "2024-12-03",
+  "end": "2026-12-01",
   "tickers": [
     "GARAN.IS",
     "AKBNK.IS",
